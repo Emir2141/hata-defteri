@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+/* KaTeX taşma koruması (390px mobil uyumluluk) */
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+.katex {
+  font-size: 1.02em;
+  word-break: break-word;
+}
