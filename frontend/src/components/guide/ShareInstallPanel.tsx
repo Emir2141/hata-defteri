@@ -159,10 +159,20 @@ export const ShareInstallPanel: React.FC = () => {
               </code>
             </div>
             <p className="mt-2 text-xs text-slate-400">
-              Bilgisayarda <code className="text-slate-200">baslat.bat</code> çalıştırdıysan aynı
-              Wi-Fi ağındaki telefonlar yukarıdaki adresten doğrudan bağlanır. İnternetten paylaşmak
-              için projedeki <code className="text-slate-200">hata-defteri-paylasim.zip</code>{' '}
-              paketini gönderebilir veya buluta yükleyebilirsin.
+              {shareUrl.startsWith('https://') ? (
+                <>
+                  Bu canlı HTTPS bağlantısını arkadaşlarına gönderebilir veya QR kodu okutup
+                  telefonuna uygulama olarak yükleyebilirsin.
+                </>
+              ) : (
+                <>
+                  Bilgisayarda <code className="text-slate-200">baslat.bat</code> çalıştırdıysan
+                  aynı Wi-Fi ağındaki telefonlar yukarıdaki adresten doğrudan bağlanır. İnternetten
+                  paylaşmak için projedeki{' '}
+                  <code className="text-slate-200">hata-defteri-paylasim.zip</code> paketini
+                  gönderebilir veya buluta yükleyebilirsin.
+                </>
+              )}
             </p>
           </div>
 

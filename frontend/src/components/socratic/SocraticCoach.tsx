@@ -116,6 +116,29 @@ export const SocraticCoach: React.FC<SocraticCoachProps> = ({
           Soru / Problem
         </p>
         <KatexRenderer text={mistake.question_text} className="text-sm" />
+        {mistake.image_url && (
+          <div className="mt-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+            <img
+              src={mistake.image_url}
+              alt="Yüklenen soru görseli"
+              className="max-h-56 w-full object-contain"
+            />
+          </div>
+        )}
+        {(mistake.user_wrong_choice || mistake.correct_choice) && (
+          <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
+            {mistake.user_wrong_choice && (
+              <span className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-medium text-rose-300">
+                İşaretlediğin Şık: {mistake.user_wrong_choice}
+              </span>
+            )}
+            {mistake.correct_choice && (
+              <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-300">
+                Doğru Şık: {mistake.correct_choice}
+              </span>
+            )}
+          </div>
+        )}
         {mistake.code_snippet && (
           <div className="mt-3">
             <CodeEditorPane value={mistake.code_snippet} height="160px" readOnly />
@@ -139,9 +162,9 @@ export const SocraticCoach: React.FC<SocraticCoachProps> = ({
             yönlendirici sorularla çözümü kendin bulmanı sağlar.
           </div>
         ) : (
-          hints.map((h) => (
+          hints.map((h, idx) => (
             <div
-              key={h.level}
+              key={`${h.level}-${idx}`}
               className="rounded-xl border border-indigo-500/30 bg-indigo-950/25 p-3.5"
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

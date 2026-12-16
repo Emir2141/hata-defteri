@@ -53,6 +53,7 @@ export const CodeWorkspace: React.FC<CodeWorkspaceProps> = ({ onMistakeCreated }
     setSubmitting(true);
     setFormError(null);
     try {
+      const execOut = [stdout, stderr, pyError].filter(Boolean).join('\n').trim();
       const detail = await createMistake({
         mode: 'code',
         category,
@@ -60,6 +61,7 @@ export const CodeWorkspace: React.FC<CodeWorkspaceProps> = ({ onMistakeCreated }
         question_text: trimmedQuestion,
         code_snippet: codeSnippet,
         user_answer_code: codeSnippet,
+        expected_output: execOut || undefined,
       });
       onMistakeCreated(detail);
       void refreshAnalytics();
