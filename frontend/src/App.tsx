@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BookMarked, Bot, Clock, HelpCircle, Loader2, Sparkles, X } from 'lucide-react';
-import { generateMiniQuiz, getMistakeDetail, getMistakes } from './api/client';
+import {
+  generateMiniQuiz,
+  getMistakeDetail,
+  getMistakes,
+  getStoredGeminiApiKey,
+  hasCompletedApiSetup,
+} from './api/client';
 import { ChronicRiskPanel } from './components/analytics/ChronicRiskPanel';
 import { MiniReviewQuiz } from './components/analytics/MiniReviewQuiz';
 import { CodeWorkspace } from './components/code/CodeWorkspace';
@@ -9,6 +15,7 @@ import { InteractiveTourModal } from './components/guide/InteractiveTourModal';
 import { TutorialGuide } from './components/guide/TutorialGuide';
 import { Header } from './components/layout/Header';
 import { MobileTabBar } from './components/layout/MobileTabBar';
+import { ApiKeySetupModal } from './components/onboarding/ApiKeySetupModal';
 import { ProfileSelector } from './components/profile/ProfileSelector';
 import { SimilarMistakes } from './components/socratic/SimilarMistakes';
 import { SocraticCoach } from './components/socratic/SocraticCoach';
@@ -37,6 +44,10 @@ export function App() {
   const [quizError, setQuizError] = useState<string | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const [showWelcomeBanner, setShowWelcomeBanner] = useState(false);
+  const [hasApiKey, setHasApiKey] = useState<boolean>(() => Boolean(getStoredGeminiApiKey()));
+  const [apiModalOpen, setApiModalOpen] = useState<boolean>(
+    () => !hasCompletedApiSetup() && !getStoredGeminiApiKey()
+  );
 
   useEffect(() => {
     if (!activeUser) {
@@ -128,7 +139,11 @@ export function App() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-950 text-slate-100">
-      <Header onOpenTour={() => setTourOpen(true)} />
+      <Header
+        onOpenTour={() => setTourOpen(true)}
+        onOpenApiModal={() => setApiModalOpen(true)}
+        hasApiKey={hasApiKey}
+      />
 
       {!activeUser ? (
         <main className="mx-auto w-full max-w-7xl">
@@ -302,6 +317,11 @@ export function App() {
         open={tourOpen}
         onClose={() => setTourOpen(false)}
         onGoToGuide={activeUser ? () => setActiveTab('guide') : undefined}
+      />
+      <ApiKeySetupModal
+        open={apiModalOpen}
+        onClose={() => setApiModalOpen(false)}
+        onKeyChanged={() => setHasApiKey(Boolean(getStoredGeminiApiKey()))}
       />
     </div>
   );

@@ -34,7 +34,48 @@ const AVATAR_COLORS = [
   '#8b5cf6',
 ] as const;
 
+const GEMINI_KEY_STORAGE = 'hata_defteri_gemini_api_key';
+const API_SETUP_DONE_STORAGE = 'hata_defteri_api_setup_done';
+
 let currentUserId: number | null = null;
+
+export function getStoredGeminiApiKey(): string {
+  try {
+    return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredGeminiApiKey(key: string): void {
+  try {
+    const cleaned = key.trim();
+    if (cleaned) {
+      localStorage.setItem(GEMINI_KEY_STORAGE, cleaned);
+    } else {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+    }
+    localStorage.setItem(API_SETUP_DONE_STORAGE, '1');
+  } catch {
+    // localStorage erişilemezse sessizce geç
+  }
+}
+
+export function hasCompletedApiSetup(): boolean {
+  try {
+    return localStorage.getItem(API_SETUP_DONE_STORAGE) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markApiSetupCompleted(): void {
+  try {
+    localStorage.setItem(API_SETUP_DONE_STORAGE, '1');
+  } catch {
+    // ignore
+  }
+}
 
 export function setApiUserId(userId: number | null): void {
   currentUserId = userId;
@@ -61,6 +102,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (currentUserId !== null) {
     headers.set('X-User-Id', String(currentUserId));
+  }
+
+  const userGeminiKey = getStoredGeminiApiKey();
+  if (userGeminiKey) {
+    headers.set('X-Gemini-Api-Key', userGeminiKey);
   }
 
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;

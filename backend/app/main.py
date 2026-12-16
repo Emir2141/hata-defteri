@@ -3,7 +3,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import FRONTEND_DIST_DIR, UPLOADS_DIR
 from app.db.schema import init_db
 from app.routers import health, mistakes, reviews, socratic, taxonomy, users, yks
+from app.services.ai_client import reset_request_gemini_api_key, set_request_gemini_api_key
 
 
 @asynccontextmanager
@@ -34,6 +35,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def bind_user_gemini_key(request: Request, call_next):
+    """İstek başlığındaki isteğe bağlı X-Gemini-Api-Key değerini yalnızca o istek süresince etkinleştirir."""
+    token = set_request_gemini_api_key(request.headers.get("X-Gemini-Api-Key"))
+    try:
+        return await call_next(request)
+    finally:
+        reset_request_gemini_api_key(token)
 
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")

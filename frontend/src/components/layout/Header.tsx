@@ -6,6 +6,7 @@ import {
   Download,
   GraduationCap,
   HelpCircle,
+  KeyRound,
   LogOut,
 } from 'lucide-react';
 import { MODE_LABELS, StudyMode } from '../../constants/taxonomy';
@@ -14,9 +15,15 @@ import { usePwaInstall } from '../../hooks/usePwaInstall';
 
 interface HeaderProps {
   onOpenTour?: () => void;
+  onOpenApiModal?: () => void;
+  hasApiKey?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenTour }) => {
+export const Header: React.FC<HeaderProps> = ({
+  onOpenTour,
+  onOpenApiModal,
+  hasApiKey = false,
+}) => {
   const { activeUser, activeMode, setActiveMode, activeTab, setActiveTab, logoutProfile } =
     useApp();
   const { canInstall, promptInstall } = usePwaInstall();
@@ -80,9 +87,23 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTour }) => {
           </div>
         )}
 
-        {/* Giriş yapılmamışken "Nasıl Kullanılır?" & Yükle */}
+        {/* Giriş yapılmamışken "API Ekle", "Nasıl Kullanılır?" & Yükle */}
         {!activeUser && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {onOpenApiModal && (
+              <button
+                type="button"
+                onClick={onOpenApiModal}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
+                  hasApiKey
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-indigo-500 hover:text-white'
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                {hasApiKey ? 'API Aktif' : 'API Ekle'}
+              </button>
+            )}
             {canInstall && (
               <button
                 type="button"
@@ -147,6 +168,22 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTour }) => {
                 Rehber
               </button>
             </nav>
+
+            {onOpenApiModal && (
+              <button
+                type="button"
+                onClick={onOpenApiModal}
+                title="Gemini API Anahtarını Ayarla"
+                className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1.5 text-xs font-semibold transition sm:px-2.5 ${
+                  hasApiKey
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-indigo-500 hover:text-white'
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{hasApiKey ? 'API Aktif' : 'API Ekle'}</span>
+              </button>
+            )}
 
             {canInstall && (
               <button

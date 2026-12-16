@@ -6,8 +6,9 @@ import sqlite3
 
 from fastapi import APIRouter, Depends
 
-from app.config import FRONTEND_DIST_DIR, GEMINI_API_KEY, GEMINI_MODEL
+from app.config import FRONTEND_DIST_DIR, GEMINI_MODEL
 from app.db.connection import get_db
+from app.services.ai_client import get_ai_source, has_gemini_key
 
 router = APIRouter(prefix="/api", tags=["health"])
 
@@ -44,7 +45,8 @@ def health_check(conn: sqlite3.Connection = Depends(get_db)) -> dict:
         "status": "ok",
         "journal_mode": journal_mode,
         "sqlite_vec_version": vec_version,
-        "ai_mode": "gemini" if GEMINI_API_KEY else "fallback",
+        "ai_mode": "gemini" if has_gemini_key() else "fallback",
+        "ai_source": get_ai_source(),
         "model": GEMINI_MODEL,
     }
 

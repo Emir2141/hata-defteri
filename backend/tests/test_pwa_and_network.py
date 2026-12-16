@@ -37,3 +37,19 @@ def test_production_pwa_bundle_served_when_built(client: TestClient) -> None:
     sw = client.get("/sw.js")
     assert sw.status_code == 200
     assert "hata-defteri-shell-v1" in sw.text
+
+
+def test_user_gemini_header_is_request_scoped(client: TestClient) -> None:
+    """Verify X-Gemini-Api-Key enables gemini mode per request without leaking to next request."""
+    resp_with_key = client.get(
+        "/api/health",
+        headers={"X-Gemini-Api-Key": "AIzaSyTestUserKey123"},
+    )
+    assert resp_with_key.status_code == 200
+    data_with_key = resp_with_key.json()
+    assert data_with_key["ai_mode"] == "gemini"
+    assert data_with_key["ai_source"] == "user_key"
+
+    resp_without_key = client.get("/api/health")
+    assert resp_without_key.status_code == 200
+    assert resp_without_key.json()["ai_source"] != "user_key"

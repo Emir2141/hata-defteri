@@ -1,7 +1,8 @@
 import base64
 import hashlib
 import math
-from typing import TypeVar
+from contextvars import ContextVar, Token
+from typing import Literal, TypeVar
 
 from pydantic import BaseModel
 
@@ -9,10 +10,40 @@ from app.config import EMBEDDING_DIM, EMBEDDING_MODEL, GEMINI_API_KEY, GEMINI_MO
 
 T = TypeVar("T", bound=BaseModel)
 
+_request_gemini_api_key: ContextVar[str] = ContextVar("request_gemini_api_key", default="")
+
+
+def set_request_gemini_api_key(api_key: str | None) -> Token[str]:
+    """Bind an optional per-request user Gemini API key to the current async context."""
+    cleaned = (api_key or "").strip()
+    return _request_gemini_api_key.set(cleaned)
+
+
+def reset_request_gemini_api_key(token: Token[str]) -> None:
+    """Reset the per-request Gemini API key context."""
+    _request_gemini_api_key.reset(token)
+
+
+def get_effective_gemini_api_key() -> str:
+    """Return user's per-request key if provided, otherwise the server env key."""
+    req_key = _request_gemini_api_key.get().strip()
+    if req_key:
+        return req_key
+    return (GEMINI_API_KEY or "").strip()
+
+
+def get_ai_source() -> Literal["user_key", "server_key", "fallback"]:
+    """Return where the active AI key is coming from."""
+    if _request_gemini_api_key.get().strip():
+        return "user_key"
+    if (GEMINI_API_KEY or "").strip():
+        return "server_key"
+    return "fallback"
+
 
 def has_gemini_key() -> bool:
-    """Return True if a non-empty Gemini API key is configured."""
-    return bool(GEMINI_API_KEY and GEMINI_API_KEY.strip())
+    """Return True if a non-empty Gemini API key is configured for this request."""
+    return bool(get_effective_gemini_api_key())
 
 
 def _l2_normalize(vec: list[float]) -> list[float]:
@@ -49,12 +80,13 @@ def _deterministic_ngram_embedding(text: str, dim: int = EMBEDDING_DIM) -> list[
 
 def generate_embedding(text: str) -> list[float]:
     """Generate an embedding via Gemini or deterministic n-gram hash fallback."""
-    if has_gemini_key():
+    api_key = get_effective_gemini_api_key()
+    if api_key:
         try:
             from google import genai
             from google.genai import types
 
-            client = genai.Client(api_key=GEMINI_API_KEY)
+            client = genai.Client(api_key=api_key)
             response = client.models.embed_content(
                 model=EMBEDDING_MODEL,
                 contents=text,
@@ -90,13 +122,14 @@ def generate_structured_json(
     image_mime: str | None = None,
 ) -> T | None:
     """Call Gemini Interactions API with structured JSON output, returning None on failure."""
-    if not has_gemini_key():
+    api_key = get_effective_gemini_api_key()
+    if not api_key:
         return None
 
     try:
         from google import genai
 
-        client = genai.Client(api_key=GEMINI_API_KEY)
+        client = genai.Client(api_key=api_key)
         if image_bytes is not None:
             b64_data = base64.b64encode(image_bytes).decode("ascii")
             mime = image_mime or "image/png"
